@@ -1,0 +1,579 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <meta http-equiv="content-type" content="application/xhtml+xml; charset=windows-1252" />
+    <meta name="author" content="Bhaskar.S">
+    <meta name="description" content="Quick Primer on Docker Sandboxes">
+    <meta name="subject" content="Quick Primer on Docker Sandboxes">
+    <meta name="keywords" content="ai, microvm, sandbox">
+    <meta name="robots" content="index, follow">
+    <meta name="googlebot" content="index, follow">
+    <title>Quick Primer on Docker Sandboxes</title>
+    <link href="../css/polarsparc-v2.4.css" type="text/css" rel="stylesheet" />
+  </head>
+  <body>
+    <br/>
+    <table borber="0">
+      <tr>
+        <td valign="bottom"><span id="ps-home"></span></td>
+        <td valign="bottom"><span id="home-a"><a id="home-a" href="https://polarsparc.github.io/">PolarSPARC</a></span></td>
+      </tr>
+    </table>
+    <br/>
+    <div id="title-div">
+      <p>Quick Primer on Docker Sandboxes</p>
+    </div>
+    <br />
+    <table id="ad-table">
+      <tbody>
+        <tr>
+          <td class="author-td">Bhaskar S</td>
+          <td class="date-td">12/30/2026</td>
+        </tr>
+      </tbody>
+    </table>
+    <hr class="line-hr" />
+    <br />
+    <div id="section-div">
+      <p>Overview</p>
+    </div>
+    <div id="para-div">
+      <p>With the rise of the autonomous AI agents for various workflow automation use-cases, there is a critical need for these AI
+        agents to operate in a protected environment, which is isolated from the other critical workloads.</p>
+      <p>Enter <span class="hi-yellow">Docker Sandboxes</span>, which enables users to create a controlled and isolated environment
+        (either local or in the cloud) for running various autonomous agentic AI workflows.</p>
+      <p>Docker sandboxes leverage a lightweight microvm to create a sandox environment for an AI agent to run. On Linux it leverages
+        the <span class="hi-grey">KVM</span> platform.</p>
+      <p>Note that the microvm runs its own instance of the OS kernel as well as its own instance of the docker daemon, which is
+        isolated and seprated from those running on the host system.</p>
+      <p>The docker sandboxes limits which workspace directories and network services an AI agent has access to thereby enforcing
+        security controls and policies.</p>
+      <p>Docker sandbox is ditsributed as a standalone command-line application called <span class="hi-blue">sbx</span>, which can
+        be used for managing the lifecycle of the docker sandboxes (such as create, start, stop, remove, etc).</p>
+    </div>
+    <br/>
+    <div id="section-div">
+      <p>Installation</p>
+    </div>
+    <div id="para-div">
+      <p>The installation will on a <span class="bold">Ubuntu 26.04 LTS</span> based Linux desktop for local demonstration.</p>
+    </div>
+    <div id="para-div">
+      <p>To refresh the package index files on the Linux system, execute the following command in a terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sudo apt-get update</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To ensure the pre-requisite certs and utilities are installed, execute the following command in a terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sudo apt-get install -y ca-certificates curl</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To ensure valid <span class="bold">Docker</span> cryptographic keys are setup, execute the following commands in a terminal
+        window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sudo install -m 0755 -d /etc/apt/keyrings</p>
+      <p>$ sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc</p>
+      <p>$ sudo chmod a+r /etc/apt/keyrings/docker.asc</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To add the <span class="bold">Docker</span> package repository, execute the following command in a terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sudo tee /etc/apt/sources.list.d/docker.sources &lt;&lt;EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>Once again, to refresh the package index files on the Linux system, execute the following command in a terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sudo apt-get update</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To install all the <span class="bold">Docker</span> related software including the sandbox CLI on the system, execute the
+        following command in a terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin docker-sbx -y</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To add the logged in user to the <span class="bold">docker</span> system group, execute the following commands in a terminal
+        window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sudo groupadd docker</p>
+      <p>$ sudo usermod -aG docker $(USER)</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To ensure <span class="bold">KVM</span> virtualization is enabled on the Linux system, execute the following command in a
+        terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ lsmod | grep kvm</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following should be the typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.1</h4>
+<pre>kvm_amd               262144  0
+kvm                  1536000  1 kvm_amd
+irqbypass              16384  1 kvm
+ccp                   192512  1 kvm_amd</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To add the logged in user to the <span class="bold">kvm</span> system group, execute the following command in a terminal
+        window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sudo usermod -aG kvm $(USER)</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>For the changes to take effect, reboot the system by executing the following command in a terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sudo shutdown -r now</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>Once the system is up (after the reboot), execute the following command in a terminal window to verify:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx version</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following should be the typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.2</h4>
+<pre>sbx version v0.57.0 9d19048e5ee8fb0caeefbb564ec858260a6ce6dc (build 49778848696.1)</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>With this, we have completed the installation of the docker sandbox software on the Linux system.</p>
+    </div>
+    <br/>
+    <div id="section-div">
+      <p>Hands-on Docker Sandboxes</p>
+    </div>
+    <div id="para-div">
+      <p>The default behavior of the docker sandbox is that it expects one to login to docker before any use on the local system. To
+        disable this behavior, execute the following command in the terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx settings set feature.optional-login '{"enabled":true,"variant":"","variantPayload":""}'</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.3</h4>
+      <pre>+ started daemon (2s)
+Updated setting feature.optional-login
+    Value:   {"enabled":true,"variant":"","variantPayload":""}
+    Source:  override</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>From the Output.3 above, it is evident that the docker sandbox daemon has been started on the local system automatically.</p>
+      <p>Note that the docker sandox daemon <span class="underbold">MUST BE</span> running to create and manage sandox environments.</p>
+    </div>
+    <div id="para-div">
+      <p>To check the local docker sandbox installation for any problems, execute the following command in the terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx diagnose</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.4</h4>
+      <pre>INSTALLATION
+    + CLI binary - found
+        /usr/bin/sbx
+    + Binary version - v0.57.0
+    + Host processes - 2 sbx, 0 containerd-shim-nerdbox-v1
+        sbx PID 52701: /usr/bin/sbx sbx PID 52741: /usr/bin/sbx
+    + Daemon - healthy
+        version v0.57.0
+    + Daemon diagnostics - collected (47207 bytes)
+
+PLATFORM
+    + Virtualization - supported
+        /dev/kvm is accessible
+    + mkfs.erofs - found
+        /usr/libexec/mkfs.erofs, default block size 4096 bytes, guest kernel page size 4096 bytes
+    + mkfs.ext4 - found
+        /usr/libexec/mkfs.ext4, mke2fs 1.47.4 (6-Mar-2025)
+    + Root user - not running as root
+
+STORAGE
+    + Storage directories - all 1 paths present
+    + Directory permissions - all writable
+    + Disk space - 1.605TiB free
+        1.605TiB free of 1.775TiB on the state directory's volume
+    . ZFS offset sync - state directory is not on ZFS
+    . eCryptfs - state directory is not on eCryptfs
+
+CONNECTION
+    + Version match - v0.57.0 9d19048e5ee8fb0caeefbb564ec858260a6ce6dc (build 49778848696.1)
+    + Socket - responsive
+    + SSH client config - not configured
+    . Claude Desktop SSH shell - only required on Windows
+    . Authentication - not signed in (optional for local sandboxes); run 'sbx login' for cloud and account features
+    x Global network policy - not initialized
+        try: sbx policy init &lt;allow-all|balanced|deny-all&gt;
+    . TLS trust store - no system verifier to override on linux
+
+15 passed . 1 failed . 5 skipped</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>From the Output.4 above, we observe there are no major issues.</p>
+    </div>
+    <div id="para-div">
+      <p>To list all the sandbox environments and their statuses, execute the following command in the terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx ls</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.5</h4>
+      <pre>No sandboxes found
+    try: sbx run claude</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>For the hands-on demonstration, we will make use of the <span class="hi-yellow">shell</span> agent, which launches an isolated
+        microvm with a standard <span class="bold">bash</span> login shell.</p>
+    </div>
+    <div id="para-div">
+      <p>To create a workspace directory in the host that can be accessed by the sandbox envrionment, execute the following command
+        in the terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ mkdir -p $HOME/.sbx/shell/workspace</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>There will be no output.</p>
+    </div>
+    <div id="para-div">
+      <p>To create and launch our first docker sandbox (with 1 cpu and 4GB of RAM) running the shell agent, execute the following
+        command in the terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx create --name shell-sbx shell $HOME/.sbx/shell/workspace --cpus 1 --memory 4g</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.6</h4>
+      <pre>Choose the network policy for sandboxes
+    1. Open - all network traffic allowed, no restrictions
+    2. Balanced - default deny, with common dev sites allowed
+    3. Locked Down - all network traffic blocked unless you allow it
+Choice [1-3, default 2]:</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>Press the <span class="bold">ENTER</span> key on the keyboard to accept the default.</p>
+    </div>
+    <div id="para-div">
+      <p>The following would be a typical additional output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.7</h4>
+      <pre>Set network policy Balanced
+    try: sbx policy reset
+     or: sbx policy allow network HOST
+     or: sbx policy deny network HOST
+     or: sbx policy rm network --resource HOST
+
+    info: "shell" now ships as a kit; resolving docker.io/sbx/shell:latest
+
+SANDBOX
+    Name:       shell-sbx
+    Agent:      shell
+    Kit:        docker.io/sbx/shell@sha256:0ec0b457d9ce075b62c242d339a93a031c643f1469fd44cb917cfdba41f27155
+    Workspace:  ~/.sbx/shell/workspace (rw)
+    Image:      docker.io/sbx/shell@sha256:0ec0b457d9ce075b62c242d339a93a031c643f1469fd44cb917cfdba41f27155
+    CPU:        1
+    Memory:     4g
+
+IMAGE
+    + image - ready . 233.4 MB
+
+    + Created sandbox shell-sbx
+        try: sbx run --name shell-sbx</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p><span class="bold">Hooray !!!</span> we have successfully created our first docker sandbox environment.</p>
+    </div>
+    <div id="para-div">
+      <p>To list all the sandbox environments and their statuses, execute the following command in the terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx ls</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.8</h4>
+      <pre>SANDBOX     AGENT   STATUS      PORTS   WORKSPACE                               CREATED
+shell-sbx   shell   - stopped           /home/polarsparc/.sbx/shell/workspace   58s</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To run a shell command in the sandoxed environment, execute the following command:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx exec shell-sbx pwd</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.9</h4>
+      <pre>+ sandbox shell-sbx - started
+
+/home/polarsparc/.sbx/shell/workspace</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>Create the following shell script called <span class="hi-yellow">info.sh</span> in the workspace directory <span class="bold">
+        /home/polarsparc/.sbx/shell/workspace</span>:</p>
+    </div>
+    <br/>
+    <div id="src-outer-div-1">
+      <div class="src-cap-1">info.sh</div>
+      <div class="gen-src-body">
+<pre>#!/bin/bash
+
+printf 'PWD: %s\n' "$(pwd)"
+printf 'User ID: %s\n' "$(id -un)"
+printf 'Kernel: %s\n' "$(uname -srm)"</pre>
+      </div>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To run the <span class="bold">info.sh</span> shell script in the sandoxed environment, execute the following command:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>sbx exec shell-sbx bash info.sh</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.10</h4>
+      <pre>+ sandbox shell-sbx - started
+
+PWD: /home/polarsparc/.sbx/shell/workspace
+User ID: agent
+Kernel: Linux 7.0.14-sailor.15-x86_64-4k x86_64</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To attach to the shell in the sandoxed environment, execute the following command in the terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx run --name shell-sbx</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.11</h4>
+      <pre>Docker Sandbox Kit by DHI
+  shell-sbx
+  shell 1.1.0
+
++ agent@shell-sbx:/home/polarsparc/.sbx/shell/workspace$</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>At the shell prompt in the sandoxed environment <span class="bold">+ agent@shell-sbx:/home/polarsparc/.sbx/shell/workspace$
+        </span>, execute the following command:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>+ agent@shell-sbx:/home/polarsparc/.sbx/shell/workspace$ ls</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.12</h4>
+      <pre>info.sh</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>As is evident from the Output.12 above, the workspace directory is the home directory.</p>
+    </div>
+    <div id="para-div">
+      <p>To exit the shell in the sandoxed environment, execute the following command in a terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ + agent@shell-sbx:/home/polarsparc/.sbx/shell/workspace$ exit</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.13</h4>
+      <pre>logout</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To stop the running sandoxed environment, execute the following command in the terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx stop shell-sbx</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.14</h4>
+      <pre>Stopped sandbox shell-sbx
+    try: sbx run --name shell-sbx</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To remove the sandoxed environment, execute the following command in the terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx rm shell-sbx</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.15</h4>
+      <pre>Remove sandbox 'shell-sbx'? This cannot be undone. (y/N)</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>Press the <span class="bold">y</span> key and then the <span class="bold">ENTER</span> key on the keyboard.</p>
+    </div>
+    <div id="para-div">
+      <p>The following would be a typical additional output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.16</h4>
+      <pre>Removed sandbox shell-sbx</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To stop the docker sandbox daemon, execute the following command in the terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx daemon stop</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.17</h4>
+      <pre>Stopped daemon</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>With this, we conclude the hands-on demonstration for this quick primer on docker sandboxes !!!</p>
+    </div>
+    <br/>
+    <div id="section-div">
+      <p>References</p>
+    </div>
+    <div id="para-div">
+      <p><a href="https://docs.docker.com/sandboxes/" target="_blank"><span class="bold">Official Docker Sandboxes Documentation</span></a></p>
+    </div>
+    <br/>
+    <hr class="line-hr" />
+    <div>
+      <a id="footer-a" href="https://polarsparc.github.io/">&copy;&nbsp;PolarSPARC</a>
+    </div>
+  </body>
+</html>
