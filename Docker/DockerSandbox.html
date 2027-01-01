@@ -394,7 +394,7 @@ shell-sbx   shell   - stopped           /home/polarsparc/.sbx/shell/workspace   
     </div>
     <br/>
     <div id="para-div">
-      <p>To run a shell command in the sandoxed environment, execute the following command:</p>
+      <p>To run a shell command in the sandbox environment, execute the following command:</p>
     </div>
     <br/>
     <div id="cmd-div">
@@ -429,7 +429,7 @@ printf 'Kernel: %s\n' "$(uname -srm)"</pre>
     </div>
     <br/>
     <div id="para-div">
-      <p>To run the <span class="bold">info.sh</span> shell script in the sandoxed environment, execute the following command:</p>
+      <p>To run the <span class="bold">info.sh</span> shell script in the sandbox environment, execute the following command:</p>
     </div>
     <br/>
     <div id="cmd-div">
@@ -450,7 +450,7 @@ Kernel: Linux 7.0.14-sailor.15-x86_64-4k x86_64</pre>
     </div>
     <br/>
     <div id="para-div">
-      <p>To attach to the shell in the sandoxed environment, execute the following command in the terminal window:</p>
+      <p>To attach to the shell in the sandbox environment, execute the following command in the terminal window:</p>
     </div>
     <br/>
     <div id="cmd-div">
@@ -471,7 +471,7 @@ Kernel: Linux 7.0.14-sailor.15-x86_64-4k x86_64</pre>
     </div>
     <br/>
     <div id="para-div">
-      <p>At the shell prompt in the sandoxed environment <span class="bold">+ agent@shell-sbx:/home/polarsparc/.sbx/shell/workspace$
+      <p>At the shell prompt in the sandbox environment <span class="bold">+ agent@shell-sbx:/home/polarsparc/.sbx/shell/workspace$
         </span>, execute the following command:</p>
     </div>
     <br/>
@@ -492,7 +492,133 @@ Kernel: Linux 7.0.14-sailor.15-x86_64-4k x86_64</pre>
       <p>As is evident from the Output.12 above, the workspace directory is the home directory.</p>
     </div>
     <div id="para-div">
-      <p>To exit the shell in the sandoxed environment, execute the following command in a terminal window:</p>
+      <p>Let us now try to access an API service running on the host system (with ip address 192.168.1.25) from the sandbox. At the
+        shell prompt in the sandbox environment <span class="bold">+ agent@shell-sbx:/home/polarsparc/.sbx/shell/workspace$</span>,
+        execute the following command:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>+ agent@shell-sbx:/home/polarsparc/.sbx/shell/workspace$ curl http://192.168.1.25:7001/date</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.13</h4>
+      <pre>Approval required for 192.168.1.25:7001.
+
+Review and respond with:
+  sbx policy approval ls</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>A network policy is a set of rules that indicate which network services the sandbox can reach. Think of it as a security
+        guard at the exit door, checking every outgoing connection. There are 3 types of policies which are as follows:</p>
+      <ul id="blue-sqr-ul">
+        <li><p><span class="bold">Open</span> : Everything is allowed and the sandbox can reach almost any network service</p></li>
+        <li><p><span class="bold">Balanced</span> : All network services except common developer sites (such as LLM model APIs,
+          package registries such as npm, pypy, github) are blocked by default</p></li>
+        <li><p><span class="bold">Locked Down</span> : Everything is blocked by default, unless allowed by the user</p></li>
+      </ul>
+    </div>
+    <div id="para-div">
+      <p>Note at the earlier step (Output.6), we choose the <span class="bold">Balanced</span> option for the network policy.</p>
+    </div>
+    <div id="para-div">
+      <p>To allow access to the API service in the sandbox environment, execute the following command in the host terminal window:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ sbx policy allow network 192.168.1.25:7001</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.14</h4>
+      <pre>Added rule 1458d792-9058-4b8a-be68-4edccc482c1f to policy local (scope: global): 192.168.1.25:7001 [tcp]</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>Restart the docker sandbox daemon and re-attach to the shell agent.</p>
+    </div>
+    <div id="para-div">
+      <p>Create the following Python script called <span class="hi-yellow">TestAPI.py</span> on the host system in the directory <span
+        class="bold">/tmp</span>:</p>
+    </div>
+    <br/>
+    <div id="src-outer-div-1">
+      <div class="src-cap-1">TestAPI.py</div>
+      <div class="gen-src-body">
+<pre>#
+# @Author: Bhaskar S
+# @Blog:   https://polarsparc.github.io
+# @Date:   31 Dec 2026
+#
+
+import uvicorn
+
+from datetime import datetime
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get('/date')
+async def index():
+  return {f'CurrentDate': f'{datetime.now()}'}
+
+def main():
+  uvicorn.run(app, host='192.168.1.25', port=7001)
+
+if __name__ == '__main__':
+  main()</pre>
+      </div>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>Open a new terminal window on the host and start the API service by executing the following command:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>$ python /tmp/TestAPI.py</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.15</h4>
+      <pre>INFO:     Started server process [127602]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://192.168.1.25:7001 (Press CTRL+C to quit)</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>Once again, at the shell prompt in the sandbox environment <span class="bold">+ agent@shell-sbx:/home/polarsparc/.sbx/shell/workspace$</span>,
+        execute the following command:</p>
+    </div>
+    <br/>
+    <div id="cmd-div">
+      <p>+ agent@shell-sbx:/home/polarsparc/.sbx/shell/workspace$ curl http://192.168.1.25:7001/date</p>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>The following would be a typical output:</p>
+    </div>
+    <br/>
+    <div id="out-div">
+      <h4>Output.16</h4>
+      <pre>{"CurrentDate":"2026-12-31 18:19:45.801635"}</pre>
+    </div>
+    <br/>
+    <div id="para-div">
+      <p>To exit the shell in the sandbox environment, execute the following command in a terminal window:</p>
     </div>
     <br/>
     <div id="cmd-div">
@@ -504,12 +630,12 @@ Kernel: Linux 7.0.14-sailor.15-x86_64-4k x86_64</pre>
     </div>
     <br/>
     <div id="out-div">
-      <h4>Output.13</h4>
+      <h4>Output.17</h4>
       <pre>logout</pre>
     </div>
     <br/>
     <div id="para-div">
-      <p>To stop the running sandoxed environment, execute the following command in the terminal window:</p>
+      <p>To stop the running sandbox environment, execute the following command in the terminal window:</p>
     </div>
     <br/>
     <div id="cmd-div">
@@ -521,13 +647,13 @@ Kernel: Linux 7.0.14-sailor.15-x86_64-4k x86_64</pre>
     </div>
     <br/>
     <div id="out-div">
-      <h4>Output.14</h4>
+      <h4>Output.18</h4>
       <pre>Stopped sandbox shell-sbx
     try: sbx run --name shell-sbx</pre>
     </div>
     <br/>
     <div id="para-div">
-      <p>To remove the sandoxed environment, execute the following command in the terminal window:</p>
+      <p>To remove the sandbox environment, execute the following command in the terminal window:</p>
     </div>
     <br/>
     <div id="cmd-div">
@@ -539,7 +665,7 @@ Kernel: Linux 7.0.14-sailor.15-x86_64-4k x86_64</pre>
     </div>
     <br/>
     <div id="out-div">
-      <h4>Output.15</h4>
+      <h4>Output.19</h4>
       <pre>Remove sandbox 'shell-sbx'? This cannot be undone. (y/N)</pre>
     </div>
     <br/>
@@ -551,7 +677,7 @@ Kernel: Linux 7.0.14-sailor.15-x86_64-4k x86_64</pre>
     </div>
     <br/>
     <div id="out-div">
-      <h4>Output.16</h4>
+      <h4>Output.20</h4>
       <pre>Removed sandbox shell-sbx</pre>
     </div>
     <br/>
@@ -568,7 +694,7 @@ Kernel: Linux 7.0.14-sailor.15-x86_64-4k x86_64</pre>
     </div>
     <br/>
     <div id="out-div">
-      <h4>Output.17</h4>
+      <h4>Output.21</h4>
       <pre>Stopped daemon</pre>
     </div>
     <br/>
